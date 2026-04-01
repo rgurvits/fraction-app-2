@@ -246,7 +246,7 @@
     animation: confettiFall 2.5s ease forwards;
   }
   @keyframes confettiFall {
-    0% { opacity: 1; transform: translateY(-10px) rotate(0deg); }
+    0%   { opacity: 1; transform: translateY(-10px) rotate(0deg); }
     100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
   }
 
@@ -497,14 +497,14 @@ function shuffle(arr){
 // ─────────────────────────────────────────
 
 let state = {
-  screen: "welcome", // welcome | stage | stageDone
+  screen: "welcome",     // welcome | stage | stageDone
   stageIdx: 0,
   stagesUnlocked: 1,
-  stagesDone: [], // ids completed
+  stagesDone: [],        // ids completed
   questions: [],
   qIdx: 0,
   correct: 0,
-  feedbackState: null, // null | "correct" | "wrong"
+  feedbackState: null,   // null | "correct" | "wrong"
   userAnswer: null,
 };
 
@@ -637,4 +637,277 @@ function renderFill(q,stage){
 function renderEquiv(q,stage){
   const inputId="equiv_input";
   return `
-  <div class="question-titl
+  <div class="question-title" style="font-size:1.2rem;">
+    ${q.askNum
+      ? `מצאי שבר שווה: ${fracHTML(q.n,q.d)} = <div class="input-frac" style="display:inline-flex;vertical-align:middle;flex-direction:column;align-items:center;gap:2px;margin:0 6px">
+           <input id="${inputId}" type="number" min="0" max="50" placeholder="?" style="width:60px;height:48px;border:3px solid #ddd;border-radius:10px;text-align:center;font-size:1.4rem;font-family:'Fredoka One',cursive"/>
+           <div style="width:60px;height:3px;background:#333;border-radius:4px"></div>
+           <div style="font-family:'Fredoka One';font-size:1.4rem;color:var(--sky)">${q.eq_d}</div>
+         </div>`
+      : `מצאי שבר שווה: ${fracHTML(q.n,q.d)} = <div class="input-frac" style="display:inline-flex;vertical-align:middle;flex-direction:column;align-items:center;gap:2px;margin:0 6px">
+           <div style="font-family:'Fredoka One';font-size:1.4rem;color:var(--coral)">${q.eq_n}</div>
+           <div style="width:60px;height:3px;background:#333;border-radius:4px"></div>
+           <input id="${inputId}" type="number" min="0" max="50" placeholder="?" style="width:60px;height:48px;border:3px solid #ddd;border-radius:10px;text-align:center;font-size:1.4rem;font-family:'Fredoka One',cursive"/>
+         </div>`
+    }
+  </div>
+  <div style="margin-top:12px;font-size:0.88rem;color:var(--muted)">💡 רמז: כפלי את המונה ואת המכנה באותו מספר</div>`;
+}
+
+function renderCompare(q,stage){
+  return `
+  <div class="question-title">השוו את השברים: מה הסימן הנכון?</div>
+  <div style="display:flex;align-items:center;gap:16px;margin:20px 0;flex-wrap:wrap;">
+    ${fracHTML(q.n1,q.d1)}
+    <div style="display:flex;gap:10px;">
+      ${["<",">","="].map(sym=>`
+        <button class="btn" id="cmp_${sym}"
+          style="width:52px;height:52px;font-size:1.5rem;font-family:'Fredoka One';
+          background:${state.feedbackState&&state.userAnswer===sym?(sym===q.answer?'#6BCB77':'#FF6B6B'):'#f0f6ff'};
+          color:${state.feedbackState&&state.userAnswer===sym?'white':'#444'};padding:0;"
+          onclick="selectCmp('${sym}')">
+          ${sym}
+        </button>
+      `).join("")}
+    </div>
+    ${fracHTML(q.n2,q.d2)}
+  </div>
+  <div style="font-size:0.85rem;color:var(--muted)">לחצי על הסימן הנכון: < פחות מ | > גדול מ | = שווה</div>`;
+}
+
+function renderAddSub(q,stage){
+  const op = q.type==="add"?"+" : "−";
+  const inputN="ans_num", inputD="ans_den";
+  return `
+  <div class="question-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    חשבי:
+    ${fracHTML(q.n1,q.d1)}
+    <span style="font-size:1.8rem;font-family:'Fredoka One'">${op}</span>
+    ${fracHTML(q.n2,q.d2)}
+    <span style="font-size:1.8rem;font-family:'Fredoka One'">=</span>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+      <input id="${inputN}" type="number" min="0" max="50" placeholder="?"
+        style="width:65px;height:52px;border:3px solid #ddd;border-radius:12px;text-align:center;font-size:1.5rem;font-family:'Fredoka One',cursive;outline:none"/>
+      <div style="width:65px;height:3px;background:#333;border-radius:4px"></div>
+      <input id="${inputD}" type="number" min="0" max="50" placeholder="?"
+        style="width:65px;height:52px;border:3px solid #ddd;border-radius:12px;text-align:center;font-size:1.5rem;font-family:'Fredoka One',cursive;outline:none"/>
+    </div>
+  </div>
+  <div style="font-size:0.85rem;color:var(--muted);margin-top:6px">💡 כאשר המכנה שווה, ${q.type==="add"?"חברי":"חסרי"} רק את המונים!</div>`;
+}
+
+function renderFeedback(q){
+  const ok = state.feedbackState==="correct";
+  let exp = "";
+
+  if(q.type==="mc_visual"||q.type==="fill"){
+    exp = `<div class="step">🍕 הציור מחולק ל־<strong>${q.d}</strong> חלקים שווים</div>
+           <div class="step">🎨 <strong>${q.n}</strong> חלקים צבועים</div>
+           <div class="step">✅ לכן השבר הוא ${fracHTMLSmall(q.n,q.d)}</div>`;
+  } else if(q.type==="equiv"){
+    const mult=q.eq_d/q.d;
+    exp = `<div class="step">כפלנו מונה ומכנה ב‐<strong>${mult}</strong>:</div>
+           <div class="step">${q.n} × ${mult} = <strong>${q.eq_n}</strong> (מונה)</div>
+           <div class="step">${q.d} × ${mult} = <strong>${q.eq_d}</strong> (מכנה)</div>
+           <div class="step">✅ ${fracHTMLSmall(q.n,q.d)} = ${fracHTMLSmall(q.eq_n,q.eq_d)}</div>`;
+  } else if(q.type==="compare"){
+    const v1=(q.n1/q.d1).toFixed(3), v2=(q.n2/q.d2).toFixed(3);
+    exp = `<div class="step">${fracHTMLSmall(q.n1,q.d1)} = ${v1}</div>
+           <div class="step">${fracHTMLSmall(q.n2,q.d2)} = ${v2}</div>
+           <div class="step">✅ לכן ${fracHTMLSmall(q.n1,q.d1)} <strong>${q.answer}</strong> ${fracHTMLSmall(q.n2,q.d2)}</div>`;
+  } else if(q.type==="add"){
+    exp = `<div class="step">כאשר המכנה שווה, חוברים המונים: ${q.n1} + ${q.n2} = <strong>${q.orig_n}</strong></div>
+           <div class="step">המכנה נשאר <strong>${q.orig_d}</strong></div>
+           ${q.orig_n!==q.ans_n?`<div class="step">פישטנו: ${fracHTMLSmall(q.orig_n,q.orig_d)} = ${fracHTMLSmall(q.ans_n,q.ans_d)}</div>`:""}
+           <div class="step">✅ התשובה: ${fracHTMLSmall(q.ans_n,q.ans_d)}</div>`;
+  } else if(q.type==="sub"){
+    exp = `<div class="step">כאשר המכנה שווה, חוסרים המונים: ${q.n1} − ${q.n2} = <strong>${q.orig_n}</strong></div>
+           <div class="step">המכנה נשאר <strong>${q.orig_d}</strong></div>
+           ${q.orig_n!==q.ans_n?`<div class="step">פישטנו: ${fracHTMLSmall(q.orig_n,q.orig_d)} = ${fracHTMLSmall(q.ans_n,q.ans_d)}</div>`:""}
+           <div class="step">✅ התשובה: ${fracHTMLSmall(q.ans_n,q.ans_d)}</div>`;
+  }
+
+  return `
+  <div class="feedback ${ok?'correct':'wrong'}">
+    <div class="feedback-title">${ok?"🎉 כל הכבוד! תשובה נכונה!":"😅 לא נכון, אל דאגה!"}</div>
+    <div class="explanation">${exp}</div>
+  </div>`;
+}
+
+function renderStageDone(){
+  const stage = STAGES[state.stageIdx];
+  const passed = state.correct >= stage.minCorrect;
+  const isLast = state.stageIdx === STAGES.length-1;
+
+  return `
+  <div class="card">
+    <div class="stage-complete">
+      <div class="trophy">${passed?"🏆":"💪"}</div>
+      <h2>${passed?"עברת את השלב!":"כמעט הצלחת!"}</h2>
+      <p>ענית נכון על ${state.correct} מתוך ${state.questions.length} שאלות.<br>
+      ${passed?`צריך לפחות ${stage.minCorrect} – כל הכבוד! 🌟`:`צריך לפחות ${stage.minCorrect} תשובות נכונות.`}</p>
+      <div class="btn-row">
+        <button class="btn btn-retry" onclick="retryStage()">🔁 תרגול נוסף</button>
+        ${passed&&!isLast?`<button class="btn btn-success" onclick="nextStage()">➡️ שלב הבא</button>`:""}
+        ${passed&&isLast?`<button class="btn btn-success" onclick="backToMenu()">🎓 סיימת הכל!</button>`:""}
+        ${state.stageIdx>0?`<button class="btn btn-back" onclick="goBackStage()">⬅️ שלב קודם</button>`:""}
+        <button class="btn btn-back" onclick="backToMenu()">🏠 תפריט</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── SVG Helpers ───
+function pizzaSVG(n,d){
+  const R=42, cx=45, cy=45;
+  const slices=[];
+  const colors=["#FF6B6B","#FFB347","#FFD93D","#6BCB77","#4D96FF","#C77DFF","#FF8FA3","#74C69D"];
+  for(let i=0;i<d;i++){
+    const a1=-Math.PI/2+(2*Math.PI/d)*i;
+    const a2=-Math.PI/2+(2*Math.PI/d)*(i+1);
+    const x1=cx+R*Math.cos(a1), y1=cy+R*Math.sin(a1);
+    const x2=cx+R*Math.cos(a2), y2=cy+R*Math.sin(a2);
+    const large=((a2-a1)>Math.PI)?1:0;
+    const fill=i<n?colors[i%colors.length]:"#f0e8dc";
+    slices.push(`<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z"
+      fill="${fill}" stroke="white" stroke-width="2"/>`);
+  }
+  return `<div class="pizza-container">
+    <svg class="pizza" viewBox="0 0 90 90">${slices.join("")}<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#ccc" stroke-width="1.5"/></svg>
+  </div>`;
+}
+
+function fracHTML(n,d){
+  return `<span class="frac"><span class="num">${n}</span><span class="line"></span><span class="den">${d}</span></span>`;
+}
+function fracHTMLSmall(n,d){
+  return `<strong>${n}/${d}</strong>`;
+}
+
+// ─── Events ───
+function attachEvents(){
+  document.querySelectorAll("[data-start]").forEach(el=>{
+    el.addEventListener("click",()=>{ startStage(parseInt(el.dataset.start)); });
+  });
+  // Enter key support
+  document.addEventListener("keydown", e=>{
+    if(e.key==="Enter" && !state.feedbackState && state.screen==="stage") checkAnswer();
+    else if(e.key==="Enter" && state.feedbackState && state.screen==="stage") nextQuestion();
+  },{once:true});
+}
+
+// ─── Logic ───
+function startStage(idx){
+  state.stageIdx = idx;
+  state.questions = STAGES[idx].questions();
+  state.qIdx = 0;
+  state.correct = 0;
+  state.feedbackState = null;
+  state.screen = "stage";
+  render();
+}
+
+function selectMC(n,d,i){
+  if(state.feedbackState) return;
+  state.userAnswer=[n,d];
+  // highlight selection
+  document.querySelectorAll('[id^="mc_"]').forEach(b=>{
+    b.style.background="#f0e8dc";
+    b.style.color="#444";
+  });
+  const btn=document.getElementById("mc_"+i);
+  if(btn){ btn.style.background="var(--sky)"; btn.style.color="white"; }
+}
+
+function selectCmp(sym){
+  if(state.feedbackState) return;
+  state.userAnswer=sym;
+  ["<",">","="].forEach(s=>{
+    const b=document.getElementById("cmp_"+s);
+    if(b){ b.style.background=s===sym?"var(--sky)":"#f0f6ff"; b.style.color=s===sym?"white":"#444"; }
+  });
+}
+
+function checkAnswer(){
+  const q = state.questions[state.qIdx];
+  let correct=false;
+
+  if(q.type==="mc_visual"){
+    if(!state.userAnswer){ alert("לחצי על תשובה אחת!"); return; }
+    correct = state.userAnswer[0]===q.answer[0] && state.userAnswer[1]===q.answer[1];
+  } else if(q.type==="fill"){
+    const v=parseInt(document.getElementById("fill_input")?.value);
+    if(isNaN(v)){ alert("הכניסי מספר!"); return; }
+    state.userAnswer=v;
+    correct = v===q.answer;
+  } else if(q.type==="equiv"){
+    const v=parseInt(document.getElementById("equiv_input")?.value);
+    if(isNaN(v)){ alert("הכניסי מספר!"); return; }
+    state.userAnswer=v;
+    correct = v===q.answer;
+  } else if(q.type==="compare"){
+    if(!state.userAnswer){ alert("לחצי על סימן!"); return; }
+    correct = state.userAnswer===q.answer;
+  } else if(q.type==="add"||q.type==="sub"){
+    const vn=parseInt(document.getElementById("ans_num")?.value);
+    const vd=parseInt(document.getElementById("ans_den")?.value);
+    if(isNaN(vn)||isNaN(vd)){ alert("הכניסי מונה ומכנה!"); return; }
+    state.userAnswer=[vn,vd];
+    // accept both simplified and unsimplified
+    const [sn,sd]=simplify(vn,vd);
+    correct = (sn===q.ans_n&&sd===q.ans_d)||(vn===q.orig_n&&vd===q.orig_d);
+  }
+
+  state.feedbackState = correct?"correct":"wrong";
+  if(correct){ state.correct++; if(correct) launchConfetti(); }
+  render();
+}
+
+function nextQuestion(){
+  state.feedbackState=null;
+  state.userAnswer=null;
+  if(state.qIdx+1 >= state.questions.length){
+    const stage=STAGES[state.stageIdx];
+    const passed=state.correct>=stage.minCorrect;
+    if(passed && !state.stagesDone.includes(stage.id)){
+      state.stagesDone.push(stage.id);
+      state.stagesUnlocked=Math.max(state.stagesUnlocked, state.stageIdx+2);
+    }
+    state.screen="stageDone";
+  } else {
+    state.qIdx++;
+  }
+  render();
+}
+
+function retryStage(){ startStage(state.stageIdx); }
+function nextStage(){ startStage(state.stageIdx+1); }
+function goBackStage(){ if(state.stageIdx>0) startStage(state.stageIdx-1); }
+function backToMenu(){ state.screen="welcome"; render(); }
+
+// ─── Confetti ───
+function launchConfetti(){
+  const wrap=document.getElementById("confettiWrap");
+  const colors=["#FF6B6B","#FFD93D","#6BCB77","#4D96FF","#C77DFF","#FFB347"];
+  wrap.innerHTML="";
+  for(let i=0;i<35;i++){
+    const p=document.createElement("div");
+    p.className="confetti-piece";
+    p.style.cssText=`
+      left:${Math.random()*100}%;
+      top:${-10+Math.random()*10}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:${Math.random()>0.5?"50%":"3px"};
+      animation-delay:${Math.random()*0.4}s;
+      animation-duration:${1.8+Math.random()*0.8}s;
+    `;
+    wrap.appendChild(p);
+  }
+  setTimeout(()=>wrap.innerHTML="",3000);
+}
+
+// ─── BOOT ───
+render();
+</script>
+</body>
+</html>
