@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍕 עולם השברים</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sun: #FFD93D;
+    --coral: #FF6B6B;
+    --mint: #6BCB77;
+    --sky: #4D96FF;
+    --lavender: #C77DFF;
+    --peach: #FFB347;
+    --bg: #FFF9F0;
+    --card: #FFFFFF;
+    --text: #2D2D2D;
+    --muted: #888;
+    --shadow: 0 4px 20px rgba(0,0,0,0.10);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rubik', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image: radial-gradient(circle at 15% 15%, #FFD93D22 0%, transparent 50%),
+                      radial-gradient(circle at 85% 80%, #C77DFF22 0%, transparent 50%),
+                      radial-gradient(circle at 50% 50%, #6BCB7711 0%, transparent 60%);
+  }
+
+  header {
+    background: linear-gradient(135deg, #FF6B6B, #FFB347);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 16px rgba(255,107,107,0.3);
+  }
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    color: white;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.15);
+  }
+  header .emoji { font-size: 2.2rem; animation: bounce 1.5s infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+  /* Progress bar */
+  .progress-strip {
+    background: white;
+    padding: 12px 24px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border-bottom: 2px solid #f0e8dc;
+    flex-wrap: wrap;
+  }
+  .stage-dot {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem;
+    border: 3px solid #ddd;
+    background: white;
+    color: #aaa;
+    transition: all .3s;
+    cursor: default;
+    position: relative;
+  }
+  .stage-dot.done { background: var(--mint); border-color: var(--mint); color: white; }
+  .stage-dot.active { background: var(--coral); border-color: var(--coral); color: white; box-shadow: 0 0 0 4px rgba(255,107,107,0.2); }
+  .stage-dot.locked { opacity: 0.4; }
+  .stage-connector { flex:1; height: 4px; background: #eee; border-radius: 4px; min-width: 10px; max-width: 40px; }
+  .stage-connector.done { background: var(--mint); }
+
+  /* Main */
+  main { padding: 28px 20px; max-width: 680px; margin: 0 auto; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px 26px;
+    margin-bottom: 22px;
+    animation: fadeIn .4s ease;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  .stage-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--coral), var(--peach));
+    color: white;
+    padding: 6px 16px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 10px rgba(255,107,107,0.3);
+  }
+
+  .question-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .question-sub { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
+
+  /* Fraction visual */
+  .fraction-visual { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .pizza-container { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .pizza-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+  /* Fraction display */
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center;
+    font-family: 'Fredoka One', cursive;
+    line-height: 1;
+    vertical-align: middle;
+    margin: 0 4px;
+  }
+  .frac span { display: block; text-align: center; }
+  .frac .num { font-size: 1.6rem; color: var(--coral); }
+  .frac .line { width: 100%; border-top: 3px solid #333; margin: 2px 0; }
+  .frac .den { font-size: 1.6rem; color: var(--sky); }
+
+  .question-text {
+    font-size: 1.4rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  /* Input */
+  .answer-area { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .input-frac { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .input-frac input {
+    width: 70px; height: 52px;
+    border: 3px solid #ddd;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 1.5rem;
+    font-family: 'Fredoka One', cursive;
+    color: var(--text);
+    background: #fafafa;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .input-frac input:focus { border-color: var(--sky); box-shadow: 0 0 0 4px rgba(77,150,255,0.15); }
+  .input-frac .frac-line { width: 70px; height: 3px; background: #333; border-radius: 4px; }
+  .input-frac label { font-size: 0.75rem; color: var(--muted); }
+
+  /* Buttons */
+  .btn {
+    padding: 12px 28px;
+    border: none; cursor: pointer;
+    border-radius: 50px;
+    font-family: 'Rubik', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: linear-gradient(135deg, var(--sky), var(--lavender)); color: white; }
+  .btn-primary:hover { box-shadow: 0 6px 18px rgba(77,150,255,0.4); transform: translateY(-1px); }
+  .btn-success { background: linear-gradient(135deg, var(--mint), #4CAF50); color: white; }
+  .btn-retry { background: linear-gradient(135deg, var(--peach), var(--coral)); color: white; }
+  .btn-back { background: #f0e8dc; color: #666; }
+  .btn-back:hover { background: #e8d8c8; }
+  .btn-sm { padding: 8px 18px; font-size: 0.88rem; }
+
+  /* Feedback */
+  .feedback {
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-top: 16px;
+    animation: popIn .3s cubic-bezier(.175,.885,.32,1.275);
+  }
+  @keyframes popIn { from{opacity:0;transform:scale(.9)} to{opacity:1;transform:scale(1)} }
+  .feedback.correct { background: #E8F9EC; border: 2px solid var(--mint); }
+  .feedback.wrong { background: #FFF0F0; border: 2px solid var(--coral); }
+  .feedback-title { font-family: 'Fredoka One', cursive; font-size: 1.2rem; margin-bottom: 8px; }
+  .feedback.correct .feedback-title { color: #2E7D32; }
+  .feedback.wrong .feedback-title { color: #C62828; }
+  .explanation { font-size: 0.95rem; line-height: 1.7; color: #444; }
+  .explanation .step { background: white; border-radius: 10px; padding: 8px 12px; margin: 6px 0; border-right: 4px solid var(--sky); }
+
+  /* Score row */
+  .score-row {
+    display: flex; gap: 10px; align-items: center;
+    background: #FFF8F0;
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #555;
+  }
+  .score-row span { display: flex; gap: 4px; align-items: center; }
+  .star { font-size: 1.1rem; }
+
+  /* Stage complete */
+  .stage-complete {
+    text-align: center;
+    padding: 30px 20px;
+  }
+  .trophy { font-size: 5rem; animation: spin 1s ease; }
+  @keyframes spin { from{transform:rotate(-15deg) scale(0)} to{transform:rotate(0) scale(1)} }
+  .stage-complete h2 { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--coral); margin: 16px 0 8px; }
+  .stage-complete p { color: var(--muted); margin-bottom: 24px; }
+  .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* Welcome */
+  .welcome { text-align: center; padding: 20px; }
+  .welcome .big-emoji { font-size: 5rem; margin-bottom: 16px; animation: bounce 2s infinite; }
+  .welcome h2 { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--coral); margin-bottom: 10px; }
+  .welcome p { color: #555; line-height: 1.7; margin-bottom: 24px; font-size: 1rem; }
+  .stages-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .stage-preview-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    border: 2px solid #f0e8dc;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .stage-preview-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .stage-preview-card .icon { font-size: 2.2rem; margin-bottom: 8px; }
+  .stage-preview-card h3 { font-family: 'Fredoka One', cursive; font-size: 1rem; color: var(--text); margin-bottom: 4px; }
+  .stage-preview-card p { font-size: 0.78rem; color: var(--muted); }
+
+  /* Confetti */
+  .confetti-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; overflow: hidden; }
+  .confetti-piece {
+    position: absolute; width: 12px; height: 12px; opacity: 0;
+    animation: confettiFall 2.5s ease forwards;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translateY(-10px) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+  }
+
+  /* Pizza SVG */
+  svg.pizza { width: 90px; height: 90px; }
+
+  .highlight { color: var(--coral); font-family: 'Fredoka One', cursive; }
+
+  @media(max-width:480px) {
+    header h1 { font-size: 1.5rem; }
+    .question-text { font-size: 1.15rem; }
+    .card { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="emoji">🍕</span>
+  <h1>עולם השברים</h1>
+</header>
+
+<div class="progress-strip" id="progressStrip"></div>
+
+<main id="appRoot"></main>
+
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<script>
+// ─────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────
+
+const STAGES = [
+  {
+    id: 1,
+    name: "מה זה שבר?",
+    icon: "🍕",
+    desc: "הכרת שברים בסיסיים",
+    color: "#FF6B6B",
+    minCorrect: 3,
+    total: 5,
+    questions: () => generateStage1(),
+  },
+  {
+    id: 2,
+    name: "השלם השבר",
+    icon: "✏️",
+    desc: "מציאת מונה ומכנה",
+    color: "#FFB347",
+    minCorrect: 3,
+    total: 5,
+    questions: () => generateStage2(),
+  },
+  {
+    id: 3,
+    name: "שברים שווים",
+    icon: "⚖️",
+    desc: "שברים שקולים",
+    color: "#4D96FF",
+    minCorrect: 3,
+    total: 5,
+    questions: () => generateStage3(),
+  },
+  {
+    id: 4,
+    name: "השווה שברים",
+    icon: "🔢",
+    desc: "גדול / קטן / שווה",
+    color: "#6BCB77",
+    minCorrect: 3,
+    total: 5,
+    questions: () => generateStage4(),
+  },
+  {
+    id: 5,
+    name: "חיבור שברים",
+    icon: "➕",
+    desc: "חיבור עם אותו מכנה",
+    color: "#C77DFF",
+    minCorrect: 4,
+    total: 6,
+    questions: () => generateStage5(),
+  },
+  {
+    id: 6,
+    name: "חיסור שברים",
+    icon: "➖",
+    desc: "חיסור עם אותו מכנה",
+    color: "#FF6B6B",
+    minCorrect: 4,
+    total: 6,
+    questions: () => generateStage6(),
+  },
+];
+
+function gcd(a,b){ return b===0?a:gcd(b,a%b); }
+function simplify(n,d){ const g=gcd(Math.abs(n),Math.abs(d)); return [n/g,d/g]; }
+
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+function pick(arr){ return arr[rand(0,arr.length-1)]; }
+
+// Stage 1: What fraction is shaded? (multiple choice)
+function generateStage1(){
+  const qs = [];
+  const setups = [
+    {d:2,n:1},{d:3,n:1},{d:3,n:2},{d:4,n:1},{d:4,n:3},{d:4,n:2},
+    {d:5,n:2},{d:5,n:3},{d:6,n:1},{d:6,n:5},{d:8,n:3},{d:8,n:5}
+  ];
+  const chosen = shuffle([...setups]).slice(0,5);
+  for(const s of chosen){
+    const {n,d}=s;
+    // wrong choices
+    const wrongs = [];
+    while(wrongs.length<3){
+      const wn=rand(1,d-1>0?d-1:2), wd=rand(2,8);
+      if(wn===n&&wd===d) continue;
+      if(wrongs.some(w=>w[0]===wn&&w[1]===wd)) continue;
+      wrongs.push([wn,wd]);
+    }
+    const choices = shuffle([[n,d],...wrongs]);
+    qs.push({
+      type:"mc_visual",
+      n,d,
+      choices,
+      answer:[n,d],
+      question:`איזה שבר מייצג את החלק הצבוע?`,
+    });
+  }
+  return qs;
+}
+
+// Stage 2: Fill in numerator or denominator
+function generateStage2(){
+  const qs=[];
+  const configs=[
+    {d:2,n:1},{d:3,n:2},{d:4,n:3},{d:5,n:2},{d:6,n:4},{d:4,n:1},{d:8,n:5},{d:3,n:1},{d:10,n:7},{d:5,n:4}
+  ];
+  const chosen=shuffle([...configs]).slice(0,5);
+  for(const {n,d} of chosen){
+    const askNum=Math.random()>0.5;
+    qs.push({
+      type:"fill",
+      n,d,
+      askNum,
+      question: askNum
+        ? `בציור יש ${d} חלקים שווים, ${n} מהם צבועים. מה <span class="highlight">המונה</span> של השבר?`
+        : `בציור, ${n} חלקים צבועים מתוך ${d} חלקים שווים. מה <span class="highlight">המכנה</span> של השבר?`,
+      answer: askNum ? n : d,
+    });
+  }
+  return qs;
+}
+
+// Stage 3: Equivalent fractions
+function generateStage3(){
+  const qs=[];
+  const pairs=[
+    {n:1,d:2,mult:2},{n:1,d:2,mult:3},{n:1,d:3,mult:2},{n:2,d:3,mult:2},
+    {n:1,d:4,mult:2},{n:3,d:4,mult:2},{n:2,d:5,mult:3},{n:1,d:2,mult:4},
+    {n:3,d:5,mult:2},{n:2,d:6,mult:2}
+  ];
+  const chosen=shuffle([...pairs]).slice(0,5);
+  for(const {n,d,mult} of chosen){
+    const askNum=Math.random()>0.5;
+    const eq_n=n*mult, eq_d=d*mult;
+    qs.push({
+      type:"equiv",
+      n,d,eq_n,eq_d,
+      askNum,
+      question:``,
+      answer: askNum ? eq_n : eq_d,
+      showAsk: askNum?"מונה":"מכנה",
+    });
+  }
+  return qs;
+}
+
+// Stage 4: Compare fractions (same denom or same num)
+function generateStage4(){
+  const qs=[];
+  const items=[
+    {n1:1,d1:3,n2:2,d2:3},{n1:3,d1:5,n2:4,d2:5},{n1:1,d1:4,n2:3,d2:4},
+    {n1:2,d1:6,n2:5,d2:6},{n1:1,d1:2,n2:1,d2:3},{n1:1,d1:4,n2:1,d2:3},
+    {n1:2,d1:3,n2:2,d2:5},{n1:3,d1:4,n2:3,d2:8},{n1:1,d1:2,n2:2,d2:4},
+    {n1:2,d1:5,n2:3,d2:5}
+  ];
+  const chosen=shuffle([...items]).slice(0,5);
+  for(const {n1,d1,n2,d2} of chosen){
+    const v1=n1/d1, v2=n2/d2;
+    let answer;
+    if(Math.abs(v1-v2)<0.001) answer="=";
+    else if(v1>v2) answer=">";
+    else answer="<";
+    qs.push({type:"compare",n1,d1,n2,d2,answer});
+  }
+  return qs;
+}
+
+// Stage 5: Add fractions same denominator
+function generateStage5(){
+  const qs=[];
+  for(let i=0;i<6;i++){
+    const d=pick([3,4,5,6,8,10]);
+    let n1=rand(1,d-2), n2=rand(1,d-n1);
+    const sum=n1+n2;
+    const [sn,sd]=simplify(sum,d);
+    qs.push({
+      type:"add",
+      n1,d1:d,n2,d2:d,
+      ans_n:sn, ans_d:sd,
+      orig_n:sum, orig_d:d,
+    });
+  }
+  return qs;
+}
+
+// Stage 6: Subtract fractions same denominator
+function generateStage6(){
+  const qs=[];
+  for(let i=0;i<6;i++){
+    const d=pick([3,4,5,6,8,10]);
+    const n1=rand(2,d-1);
+    const n2=rand(1,n1-1);
+    const diff=n1-n2;
+    const [sn,sd]=simplify(diff,d);
+    qs.push({
+      type:"sub",
+      n1,d1:d,n2,d2:d,
+      ans_n:sn, ans_d:sd,
+      orig_n:diff, orig_d:d,
+    });
+  }
+  return qs;
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+
+let state = {
+  screen: "welcome", // welcome | stage | stageDone
+  stageIdx: 0,
+  stagesUnlocked: 1,
+  stagesDone: [], // ids completed
+  questions: [],
+  qIdx: 0,
+  correct: 0,
+  feedbackState: null, // null | "correct" | "wrong"
+  userAnswer: null,
+};
+
+// ─────────────────────────────────────────
+// RENDER ENGINE
+// ─────────────────────────────────────────
+
+function render(){
+  renderProgress();
+  const root = document.getElementById("appRoot");
+  if(state.screen==="welcome") root.innerHTML = renderWelcome();
+  else if(state.screen==="stage") root.innerHTML = renderStage();
+  else if(state.screen==="stageDone") root.innerHTML = renderStageDone();
+  attachEvents();
+}
+
+function renderProgress(){
+  const strip = document.getElementById("progressStrip");
+  let html = "";
+  STAGES.forEach((s,i)=>{
+    const done = state.stagesDone.includes(s.id);
+    const active = state.screen==="stage" && state.stageIdx===i;
+    const locked = i >= state.stagesUnlocked && !done && !active;
+    const cls = done?"done":active?"active":locked?"locked":"";
+    html += `<div class="stage-dot ${cls}" title="${s.name}">${done?'✓':s.id}</div>`;
+    if(i<STAGES.length-1){
+      html+=`<div class="stage-connector ${done?'done':''}"></div>`;
+    }
+  });
+  strip.innerHTML = html;
+}
+
+function renderWelcome(){
+  return `
+  <div class="card welcome">
+    <div class="big-emoji">🍕</div>
+    <h2>ברוכה הבאה לעולם השברים!</h2>
+    <p>כאן תלמדי שברים בצעדים קטנים ומהנים.<br>יש <strong>6 שלבים</strong> מהקל לקשה. בכל שלב תוכלי לתרגל עוד אם תרצי!</p>
+    <div class="stages-preview">
+      ${STAGES.map((s,i)=>`
+        <div class="stage-preview-card" data-start="${i}">
+          <div class="icon">${s.icon}</div>
+          <h3>שלב ${s.id}: ${s.name}</h3>
+          <p>${s.desc}</p>
+        </div>
+      `).join("")}
+    </div>
+    <button class="btn btn-primary" onclick="startStage(0)">🚀 בואי נתחיל!</button>
+  </div>`;
+}
+
+function renderStage(){
+  const stage = STAGES[state.stageIdx];
+  const q = state.questions[state.qIdx];
+  const progress = `${state.qIdx+1}/${state.questions.length}`;
+
+  let qHtml = "";
+
+  if(q.type==="mc_visual"){
+    qHtml = renderMCVisual(q, stage);
+  } else if(q.type==="fill"){
+    qHtml = renderFill(q, stage);
+  } else if(q.type==="equiv"){
+    qHtml = renderEquiv(q, stage);
+  } else if(q.type==="compare"){
+    qHtml = renderCompare(q, stage);
+  } else if(q.type==="add" || q.type==="sub"){
+    qHtml = renderAddSub(q, stage);
+  }
+
+  return `
+  <div class="card">
+    <div class="stage-badge">${stage.icon} שלב ${stage.id}: ${stage.name}</div>
+    <div class="score-row">
+      <span>שאלה ${progress}</span>
+      <span style="margin-right:auto">
+        ${[...Array(state.correct)].map(()=>'<span class="star">⭐</span>').join('')}
+      </span>
+    </div>
+    ${qHtml}
+    ${state.feedbackState ? renderFeedback(q) : ""}
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+      ${state.feedbackState
+        ? `<button class="btn btn-success" onclick="nextQuestion()">הבאה ➡️</button>`
+        : `<button class="btn btn-primary" onclick="checkAnswer()">בדיקה ✅</button>`
+      }
+      <button class="btn btn-back btn-sm" onclick="backToMenu()">🏠 תפריט</button>
+      ${state.stageIdx>0?`<button class="btn btn-back btn-sm" onclick="goBackStage()">⬅️ שלב קודם</button>`:""}
+    </div>
+  </div>`;
+}
+
+function renderMCVisual(q,stage){
+  return `
+  <div class="question-title">${q.question}</div>
+  <div class="fraction-visual">${pizzaSVG(q.n,q.d)}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;">
+    ${q.choices.map(([n,d],i)=>`
+      <button class="btn" id="mc_${i}"
+        style="background:${state.feedbackState? (n===q.answer[0]&&d===q.answer[1]?'#6BCB77':'#f0e8dc') :'#f8f4ff'};font-family:'Fredoka One',cursive;font-size:1.3rem;"
+        onclick="selectMC(${n},${d},${i})">
+        ${fracHTML(n,d)}
+      </button>
+    `).join("")}
+  </div>`;
+}
+
+function renderFill(q,stage){
+  const inputId = "fill_input";
+  return `
+  <div class="question-title">${q.question}</div>
+  <div class="fraction-visual">${pizzaSVG(q.n,q.d)}</div>
+  <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span style="font-size:1.1rem;font-weight:600;">השבר הוא:</span>
+    ${q.askNum
+      ? `<div class="input-frac">
+           <input id="${inputId}" type="number" min="0" max="20" placeholder="?" />
+           <div class="frac-line"></div>
+           <div style="font-family:'Fredoka One';font-size:1.4rem;color:var(--sky)">${q.d}</div>
+         </div>`
+      : `<div class="input-frac">
+           <div style="font-family:'Fredoka One';font-size:1.4rem;color:var(--coral)">${q.n}</div>
+           <div class="frac-line"></div>
+           <input id="${inputId}" type="number" min="0" max="20" placeholder="?" />
+         </div>`
+    }
+  </div>`;
+}
+
+function renderEquiv(q,stage){
+  const inputId="equiv_input";
+  return `
+  <div class="question-titl
